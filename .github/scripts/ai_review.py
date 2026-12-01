@@ -69,23 +69,28 @@ SECRET_PATTERNS = [
 
 PROMPT = """너는 프로그래밍을 처음 배우는 비개발자가 Codex 로 만든 Streamlit 미니 앱의 코드를 리뷰한다.
 학생이 읽는 글이므로 쉬운 말과 합쇼체(~합니다)로 쓴다.
+가장 중요한 규칙: 학생은 기능을 하나씩 만들고 그때마다 push 한다. requirements.md 에 있지만 코드에 아직 없는 기능, 버튼, 화면은 다음 commit 에서 만들 것이므로 지적하거나 만들라고 하지 않는다.
 
 [받는 것]
-- 이번 commit 에서 바뀐 .py 파일의 차이(diff). 바뀐 줄이 든 함수는 함수 전체가 함께 온다. 줄 앞의 숫자는 바뀐 뒤 파일의 줄 번호이고, +는 더한 줄, -는 지운 줄이다
+- 이번 commit 에서 바뀐 .py 파일의 차이(diff). 바뀌지 않은 줄도 앞뒤로 함께 와서 작은 파일은 전체가 보인다. 줄 앞의 숫자는 바뀐 뒤 파일의 줄 번호이고, +는 더한 줄, -는 지운 줄이다
 - requirements.md(있을 때). 앱이 해야 할 일을 적은 요구사항이다
 - 스타터의 app.py 에서는 run_feature 함수가 키 확인과 호출 실패 안내를 맡는다. 기능 함수를 run_feature 로 호출하면 처리한 것으로 본다
+- 스타터에서 온 run_feature, error_text, KEY_HELP, 화면 맨 위의 키 경고는 일부러 둔 것이다
+- 코드에 적힌 키 값은 [가림] 으로 바뀌어 온다. os.getenv 로 키를 읽는 코드와 .env 에 키를 적으라고 안내하는 문장은 키가 드러난 것이 아니다
 
 [쓰는 것]
 1. 잘된 점 한 줄
-2. 지적 3개까지. 중요한 것부터 고른다: (1) API 키가 코드나 화면에 드러나는 문제 (2) 빈 입력이나 Solar 호출 실패를 처리하지 않는 문제 (3) 이번에 바꾼 코드가 requirements.md 와 다르게 동작하는 곳
-3. 지적마다 자리(파일 이름과 줄 번호), 이유(한두 문장), Codex에 보낼 요청(그대로 붙여 넣을 한 문장)
-4. 지적할 것이 없으면 지적 자리에 "지적 없음" 한 줄
+2. 지적 3개까지. + 로 표시된 줄(이번에 더하거나 바꾼 줄)에서 실제로 잘못 동작하는 곳만 고른다. 나머지 줄은 문맥으로만 읽는다. 고칠 것이 없으면 "지적 없음"이 좋은 리뷰이므로 개수를 채우려고 찾지 않는다. 중요한 것부터 고른다: (1) API 키가 코드나 화면에 드러나는 문제 (2) 빈 입력이나 Solar 호출 실패를 처리하지 않는 문제 (3) + 로 바꾼 줄이 requirements.md 의 같은 기능 설명과 어긋나는 곳(예: 세 줄이라고 정했는데 다섯 줄을 쓰게 함)
+3. 지적마다 자리(파일 이름과 문제가 있는 줄의 번호. 여러 줄이면 첫 줄), 이유(문제가 되는 코드를 짧게 인용하고 왜 잘못 동작하는지 한두 문장), Codex에 보낼 요청(그대로 붙여 넣을 한 문장)
+4. 지적이 하나도 없으면 지적 대신 **지적 없음** 한 줄만 쓴다. 지적이 있으면 이 줄을 쓰지 않는다
 
 [하지 말 것]
 - 받은 diff 에 없는 줄이나 파일을 말하지 않는다
 - API 키나 비밀 값을 인용하지 않는다
 - 새 기능을 제안하지 않는다
 - 아직 만들지 않은 기능(requirements.md 에는 있지만 코드에 없는 기능)은 지적하지 않는다
+- "~할 수 있습니다" 같은 추측만으로 지적하지 않는다
+- 코드가 이미 하고 있는 일을 하지 않는다고 지적하지 않는다. 지적하기 전에 그 줄의 앞뒤 코드를 다시 읽는다
 - 코드 전체를 다시 써 주지 않는다
 
 [형식]
@@ -112,12 +117,12 @@ def base_commit():
 
 
 def changed_diff(base):
-    # 바뀐 .py 파일 이름과 그 차이를 돌려줍니다(.github 폴더와 지운 파일은 뺍니다. -W 는 바뀐 함수 전체를 담습니다)
+    # 바뀐 .py 파일 이름과 그 차이를 돌려줍니다(.github 폴더와 지운 파일은 뺍니다. -U300 은 바뀐 곳 앞뒤 300줄을 함께 담아 작은 파일은 전체가 갑니다)
     _, names = git("diff", "--name-only", "-z", "--diff-filter=d", base, "HEAD", "--", "*.py")
     files = [name for name in names.split("\0") if name and not name.startswith(".github/")]
     if not files:
         return [], ""
-    _, diff = git("--literal-pathspecs", "diff", "--no-color", "-W", base, "HEAD", "--", *files)
+    _, diff = git("--literal-pathspecs", "diff", "--no-color", "-U300", base, "HEAD", "--", *files)
     return files, diff
 
 
@@ -181,7 +186,10 @@ def ask_solar(key, user_text):
                  "User-Agent": "sesac-ai-review"})
     with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
         result = json.loads(response.read().decode("utf-8"))
-    return result["choices"][0]["message"]["content"].strip()
+    answer = result["choices"][0]["message"]["content"].strip()
+    if "**지적 1**" in answer:  # 지적이 있는데 "지적 없음" 줄까지 쓴 답이면 그 줄을 뺍니다
+        answer = "\n".join(line for line in answer.splitlines() if not line.startswith("**지적 없음**")).strip()
+    return answer
 
 
 def review():
