@@ -11,7 +11,7 @@ from solar import chat
 
 # 바꿀 자리: SYSTEM_PROMPT 와 생성 파라미터
 SYSTEM_PROMPT = "너는 글을 요약하는 도우미다. 받은 글을 한국어 세 줄로 요약한다. 글에 없는 내용은 쓰지 않는다."
-MODEL = "solar-mini-4"
+MODEL = "solar-mini-4-5"
 TEMPERATURE = 0.3  # 낮을수록 같은 입력에 비슷한 답이 나옵니다
 MAX_TOKENS = 500  # 답 길이의 상한(토큰 수)
 

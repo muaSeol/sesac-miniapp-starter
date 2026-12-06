@@ -11,7 +11,7 @@ import urllib.error
 import urllib.request
 
 URL = "https://api.upstage.ai/v1/chat/completions"
-MODEL = "solar-pro-4"
+MODEL = "solar-mini-4-5"
 MAX_CHARS = 12000  # Solar 에 보내는 바뀐 내용의 최대 글자 수
 MAX_REQ_CHARS = 4000  # 함께 보내는 requirements.md 의 최대 글자 수
 TIMEOUT = 60  # Solar 의 답을 기다리는 최대 초
